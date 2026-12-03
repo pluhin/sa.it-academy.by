@@ -1,0 +1,14 @@
+name: 1. Basic GitHub Action
+on:
+  push:
+    branches:
+    - main
+jobs:
+  task1:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run hello.py
+        run: python hello.py
