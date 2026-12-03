@@ -1,0 +1,44 @@
+name: tofu
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+env:
+  PROXMOX_VE_ENDPOINT: ${{ secrets.PROXMOX_VE_ENDPOINT }}
+  PROXMOX_VE_API_TOKEN: ${{ secrets.PROXMOX_VE_API_TOKEN }}
+  PROXMOX_VE_INSECURE: "true"
+
+jobs:
+  tofu:
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: 05.Terraform/terraform_demo_05_cicd
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.13.11
+
+      - name: SSH key for the provisioner
+        run: '[ -f ~/.ssh/id_rsa ] || ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/id_rsa'
+
+      - name: Init
+        run: tofu init -input=false
+
+      - name: Format check
+        run: tofu fmt -check -recursive
+
+      - name: Validate
+        run: tofu validate
+
+      - name: Plan
+        run: tofu plan -input=false
+
+      - name: Apply
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        run: tofu apply -auto-approve -input=false
