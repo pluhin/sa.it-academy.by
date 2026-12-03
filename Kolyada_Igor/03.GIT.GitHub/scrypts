@@ -1,0 +1,93 @@
+03.GIT.GitHub/
+├── README.md
+├── hello.py
+print("Hello, GitHub Actions!")
+├── calculator.py
+def add(a, b):
+    return a + b
+
+def multiply(a, b):
+    return a * b
+├── test_calculator.py
+from calculator import add, multiply
+
+def test_add():
+    assert add(2, 3) == 5
+
+def test_multiply():
+    assert multiply(4, 5) == 20
+├── index.html
+<!DOCTYPE html>
+<html>
+<head><title>My Page</title></head>
+<body><h1>Deployed with GitHub Actions</h1></body>
+</html>
+└── workflows/
+    ├── hello.yml
+    name: Hello GitHub Actions
+on:
+  push:
+    branches: [main]
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python hello.py
+    ├── test.yml
+    name: Run Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pytest
+      - run: pytest -v
+    ├── deploy.yml
+    name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
+    └── multi-env.yml
+    name: Multi-Environment Deploy
+on:
+  push:
+    branches: [main, develop]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Target env: ${{ github.ref_name == 'main' && 'production' || 'staging' }}"
