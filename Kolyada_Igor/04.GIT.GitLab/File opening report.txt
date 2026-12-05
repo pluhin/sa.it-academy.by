@@ -1,0 +1,5 @@
+# Отчет открытия (доступа) сайтов
+
+OK   https://example.com
+OK   https://httpbin.org/status/200
+FAIL https://this-domain-should-not-exist-12345.invalid
