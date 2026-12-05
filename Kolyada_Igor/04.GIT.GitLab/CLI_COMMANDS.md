@@ -1,27 +1,8 @@
-< igorkolyaday@MacBook-Air-Igor git-practice % git clone https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework/-/tree/3e69df3fb2b7f2cce5f13b96f476df59c3012f36/
-Cloning into '3e69df3fb2b7f2cce5f13b96f476df59c3012f36'...
-fatal: unable to access 'https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework/-/tree/3e69df3fb2b7f2cce5f13b96f476df59c3012f36/': The requested URL returned error: 403
-igorkolyaday@MacBook-Air-Igor git-practice % git clone https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework.git
-Cloning into 'gitlab-ci-homework'...
-remote: HTTP Basic: Access denied. If a password was provided for Git authentication, the password was incorrect or you're required to use a token instead of a password. If a token was provided, it was either incorrect, expired, or improperly scoped. See https://gitlab.com/help/topics/git/troubleshooting_git.md#error-on-git-fetch-http-basic-access-denied
-fatal: Authentication failed for 'https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework.git/'
-igorkolyaday@MacBook-Air-Igor git-practice % ls
-homework-github-actions
-igorkolyaday@MacBook-Air-Igor git-practice % cd gitlab-ci-homework
-cd: no such file or directory: gitlab-ci-homework
-igorkolyaday@MacBook-Air-Igor git-practice % git clone https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework    
-Cloning into 'gitlab-ci-homework'...
-Username for 'https://gitlab.com': DOBRY-MUZYKANT
-Password for 'https://DOBRY-MUZYKANT@gitlab.com': 
-remote: You are not allowed to download code from this project.
-fatal: unable to access 'https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework.git/': The requested URL returned error: 403
-igorkolyaday@MacBook-Air-Igor git-practice % ls
-homework-github-actions
-igorkolyaday@MacBook-Air-Igor git-practice % cd gitlab-ci-homework                                         
-cd: no such file or directory: gitlab-ci-homework
-igorkolyaday@MacBook-Air-Igor git-practice % git credential-osxkeychain erase
+# CLI Commands History / Runbook
 
-fatal: failed to erase: -1
+This document contains the sequence of terminal commands used to initialize, configure, and deploy the project.
+
+```bash
 igorkolyaday@MacBook-Air-Igor git-practice % git clone https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework    
 Cloning into 'gitlab-ci-homework'...
 Username for 'https://gitlab.com': DOBRY-MUZYKANT
@@ -287,5 +268,11 @@ remote: To create a merge request for feature/04-git-gitlab, visit:
 remote:   https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework/-/merge_requests/new?merge_request%5Bsource_branch%5D=feature%2F04-git-gitlab
 remote: 
 To https://gitlab.com/DOBRY-MUZYKANT/gitlab-ci-homework
-   b81c4d8..b9049b7  feature/04-git-gitlab -> feature/04-git-gitlab >
-   <img width="894" height="361" alt="Снимок экрана — 2026-12-04 в 20 02 13" src="https://github.com/user-attachments/assets/ac3fe6a2-ae98-4cc2-aea2-2263d250d128" />
+   b81c4d8..b9049b7  feature/04-git-gitlab -> feature/04-git-gitlab
+```
+
+
+<img width="894" height="361" alt="Снимок экрана — 2026-12-04 в 20 02 13" src="https://github.com/user-attachments/assets/e34ad5f2-0996-48ff-87b5-d1ed30073834" />
+<img width="887" height="540" alt="Снимок экрана — 2026-12-04 в 20 09 53" src="https://github.com/user-attachments/assets/d3a27acd-be1b-4514-b86e-20f8ae85f2e4" />
+<img width="641" height="146" alt="Снимок экрана — 2026-12-04 в 20 16 37" src="https://github.com/user-attachments/assets/4d0a0ca0-419e-4516-b528-e6b261d325f0" />
+<img width="760" height="462" alt="Снимок экрана — 2026-12-04 в 20 17 22" src="https://github.com/user-attachments/assets/dd65727d-c1b8-450d-b00f-f2bb3a95ecdb" />
