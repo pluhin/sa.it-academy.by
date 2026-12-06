@@ -1,0 +1,19 @@
+stages:
+  - build
+  - test
+
+build-job:
+  stage: build
+  script:
+    - chmod +x ./hello.sh
+    - ./hello.sh
+
+test-job-1:
+  stage: test
+  script:
+    - curl -sS -o /dev/null https://google.com
+
+test-job-2:
+  stage: test
+  script:
+    - curl -sS -o /dev/null https://youtube.com
