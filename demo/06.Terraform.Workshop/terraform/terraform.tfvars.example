@@ -1,0 +1,8 @@
+student_id = 1
+pool_id    = "student-01"
+
+env_host_count   = 2
+k3s_node_count   = 1
+k8s_node_count   = 2
+start_containers = true
+start_vms        = true
