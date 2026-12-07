@@ -1,0 +1,37 @@
+stages:
+  - deploy
+
+deploy_staging:
+  stage: deploy
+  tags:
+    - my-runner
+  script:
+    - echo "Job runs automatically"
+  environment:
+    name: staging
+
+deploy_production:
+  stage: deploy
+  script:
+    - echo "Job runs manually"
+  environment:
+    name: production
+  when: manual
+
+review_app:
+  stage: deploy
+  script:
+    - echo "Spin up review env for branch $CI_COMMIT_REF_SLUG"
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG
+    url: https://$CI_COMMIT_REF_SLUG.review.example.com
+    on_stop: stop_review
+
+stop_review:
+  stage: deploy
+  script:
+    - echo "Tearing down review env for $CI_COMMIT_REF_SLUG"
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG
+    action: stop
+  when: manual
