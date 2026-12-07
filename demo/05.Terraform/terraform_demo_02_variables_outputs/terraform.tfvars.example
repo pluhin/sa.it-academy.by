@@ -1,0 +1,5 @@
+demo_id   = 1
+hostname  = "tf-demo"
+cores     = 1
+memory    = 512
+disk_size = 4

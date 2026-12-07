@@ -1,0 +1,50 @@
+image:
+  name: ghcr.io/opentofu/opentofu:1.13.11
+  entrypoint: [""]
+
+variables:
+  TF_IN_AUTOMATION: "true"
+
+stages:
+  - validate
+  - plan
+  - apply
+
+cache:
+  paths:
+    - .terraform
+
+default:
+  before_script:
+    - apk add --no-cache openssh-keygen >/dev/null
+    - '[ -f ~/.ssh/id_rsa ] || ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/id_rsa'
+
+fmt_validate:
+  stage: validate
+  script:
+    - tofu init -input=false
+    - tofu fmt -check -recursive
+    - tofu validate
+
+plan:
+  stage: plan
+  script:
+    - tofu init -input=false
+    - tofu plan -input=false -out=plan.tofuplan
+  artifacts:
+    paths:
+      - plan.tofuplan
+    expire_in: 1 day
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+apply:
+  stage: apply
+  needs: ["plan"]
+  script:
+    - tofu init -input=false
+    - tofu apply -input=false plan.tofuplan
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
