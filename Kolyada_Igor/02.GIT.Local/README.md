@@ -1,4 +1,4 @@
-# Homework 02. GIT. Local
+# Homework 02.GIT.Local
 
 ## Assignment 1: Initializing a Local Repository
 ```bash
