@@ -24,7 +24,7 @@ variable "secret_token" {
   description = "Example sensitive value"
   type        = string
   sensitive   = true
-  default     = "change-me-in-real-life"
+  # default отсутствует — значение нужно передавать при запуске
 }
 
 variable "environment" {
