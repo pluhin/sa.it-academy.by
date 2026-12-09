@@ -1,0 +1,7 @@
+[0m[1mrandom_pet.generated_name: Refreshing state... [id=duly-distinct-phoenix][0m
+[0m[1mlocal_file.output_file: Refreshing state... [id=53add300ce786d6fec673cadf638ba8a1c175f78][0m
+
+[0m[1m[32mNo changes.[0m[1m Your infrastructure matches the configuration.[0m
+[0m[0m[1m[32m
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+[0m

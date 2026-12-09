@@ -1,0 +1,2 @@
+env=stage
+pet=lovely-teaching-werewolf
