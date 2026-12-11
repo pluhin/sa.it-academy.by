@@ -1,0 +1,6 @@
+#Host ec_bastion
+#        User jump_sa
+#        Port <порт>
+#        HostName <бастион>
+#Host 192.168.201.* 192.168.202.* 192.168.203.* 192.168.208.*
+#        ProxyJump ec_bastion
