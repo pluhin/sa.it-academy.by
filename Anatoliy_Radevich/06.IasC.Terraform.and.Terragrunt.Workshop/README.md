@@ -1,4 +1,4 @@
-##Preparation
+# #Preparation
 > my id is 1
 > my n is 1*2-1=1
 
