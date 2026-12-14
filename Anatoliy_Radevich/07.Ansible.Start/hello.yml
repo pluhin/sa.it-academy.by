@@ -1,0 +1,9 @@
+---
+- name: First Ansible Playbook
+  hosts: local
+  gather_facts: false
+
+  tasks:
+    - name: Print greeting message
+      ansible.builtin.debug:
+        msg: "Hello, Ansible!"

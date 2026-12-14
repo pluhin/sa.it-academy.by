@@ -1,0 +1,24 @@
+---
+- name: Manage users and groups on remote host
+  hosts: targets
+  become: true
+
+  vars:
+    target_group: "devops_team"
+    target_user: "anatoliy"
+    target_password: "MySecretPassword123!"
+
+  tasks:
+    - name: Ensure target group exists
+      ansible.builtin.group:
+        name: "{{ target_group }}"
+        state: present
+
+    - name: Create user, assign to group, and set password
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        group: "{{ target_group }}"
+        password: "{{ target_password | password_hash('sha512') }}"
+        shell: /bin/bash
+        create_home: true
+        state: present

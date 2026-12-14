@@ -1,0 +1,11 @@
+---
+- name: Install basic package on remote host
+  hosts: targets
+  become: true
+
+  tasks:
+    - name: Update apt cache and install htop
+      ansible.builtin.apt:
+        name: htop
+        state: present
+        update_cache: true
