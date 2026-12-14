@@ -132,3 +132,115 @@ terragrunt run --all plan
 
 Отдельно: Proxmox снимает права на VMID вместе с удалением гостя, так что после
 `destroy` слушателю нужно заново выдать ACL, иначе `apply` упрётся в `403`.
+
+- terraform apply
+- ssh key copy to bastion
+
+```bash
+ssh-copy-id -o PubkeyAuthentication=no -i ~/.ssh/id_ed25519.pub -p <порт>
+```
+
+- setup ssh agent on local host
+
+ssh config ~/.ssh/config
+```
+Host ec_bastion
+  User jump_sa
+  Port <порт>
+  HostName <бастион>
+Host 192.168.201.* 192.168.202.* 192.168.203.* 192.168.204.* 192.168.205.* 192.168.208.*
+  ProxyJump ec_bastion
+```
+
+- connect (example)
+
+```bash
+user@sa2-demo:~/devops/06.Terraform.Workshop/terraform$ ssh student@192.168.208.9
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+Linux k8s-9 6.1.0-53-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.187-1 (2026-09-07) x86_64
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+Last login: Mon Dec  7 17:42:40 2026 from 192.168.204.82
+student@k8s-9:~$
+```
+## На чём спотыкались на занятии
+
+- **Ноль в номере.** Пользователь без нуля, пул с нулём: токен
+  `student1@pve!tf=…`, а `pool_id = "student-01"`. Перепутать легко, ответ
+  будет `401`.
+- **Кавычки.** Токен экспортировать только в **одинарных** кавычках: в двойных
+  bash раскрывает `!tf` как историю и отвечает `event not found`. И если
+  копируете команду из мессенджера, он подменяет `'` и `"` на типографские
+  `‘’` `“”` — bash их за кавычки не считает, аргумент `-H` разваливается по
+  пробелу, заголовок до сервера не доезжает. Набирайте руками или копируйте
+  отсюда.
+- **Лишний слеш.** `PROXMOX_VE_ENDPOINT` заканчивается слешем, поэтому
+  `"$PROXMOX_VE_ENDPOINT/api2/json/version"` даёт `//api2/...`, а на двойной
+  слеш Proxmox отвечает `500` независимо от токена. Пишите
+  `"${PROXMOX_VE_ENDPOINT%/}/api2/json/version"`.
+- **`401` без заголовка.** Запрос вообще без `Authorization` тоже даёт `401`,
+  так что `401` сам по себе не означает «токен протух» — сначала проверьте
+  форму переменной: `echo $PROXMOX_VE_API_TOKEN | cut -c1-16`.
+- **`WARN: Systemd 249 detected. You may need to enable nesting.`** при создании
+  контейнеров — косметика. Непривилегированный LXC с современным systemd, у
+  Proxmox это предупреждение на всякий случай. Контейнеры поднимаются, юниты с
+  `PrivateTmp` работают, nginx и apache на занятии 08 встанут нормально.
+
+## History
+
+```bash
+  283  cd 06.Terraform.Workshop/
+  284  ls
+  285  tofu version
+  286  history | grep set
+  287  cd ../../
+  288  cd devops/05.Terraform/
+  289  ls -la
+  290  cd ../../
+  291  export PROXMOX_VE_ENDPOINT='https://<адрес-ноды>:8006/'
+  292  export PROXMOX_VE_API_TOKEN='student5@pve!tf=<токен>'
+  293  export PROXMOX_VE_INSECURE=true
+  294  export TG_TF_PATH=tofu
+  295  env | grep PROX
+  296  clear
+  297  ssh-copy-id -o PubkeyAuthentication=no -i~/.ssh/id_ed25519.pub -p <порт> jump_sa@<бастион>
+  298  ssh-copy-id -o PubkeyAuthentication=no -i ~/.ssh/id_ed25519.pub -p <порт> jump_sa@<бастион>
+  299  ssh -p <порт> jump_sa@<бастион>
+  300  clear
+  301  ls
+  302  cd devops/
+  303  06.Terraform.Workshop/
+  304  cd 06.Terraform.Workshop/
+  305  ls
+  306  ls -la
+  307  vim modules/proxmox-hosts/variables.tf
+  308  vim modules/proxmox-hosts/containers.tf
+  309  vim modules/proxmox-hosts/locals.tf
+  310  vim modules/proxmox-hosts/variables.tf
+  311  vim terraform/main.tf
+  312  cd terraform/
+  313  ls
+  314  tofu
+  315  tofu init
+  316  tofu plan  -var student_id=5 -var pool_id=student-05
+  317  tofu apply -var student_id=5 -var pool_id=student-05
+  318  ssh root@192.168.208.9
+  319  ssh root@192.168.208.10
+  320  ssh student@192.168.208.10
+  321  ssh root@192.168.201.1
+  322  ssh root@192.168.201.5
+  323  ssh student@192.168.208.9
+  324  vim  ~/.ssh/config
+  325  ssh student@192.168.208.9
+  326  ssh student@192.168.208.9 -vvvv
+  327  ssh student@192.168.208.9
+  328  vim terraform.tfstate
+  329  history
+```
