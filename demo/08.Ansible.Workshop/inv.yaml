@@ -1,0 +1,18 @@
+dbs:
+  hosts:
+    mysql:
+      ansible_host: 192.168.201.XX
+  children:
+    pg:
+      hosts:
+        pg-NN:
+          ansible_host: 192.168.202.NN
+        pg-MM:
+          ansible_host: 192.168.202.MM
+jump_sa:
+  vars:
+    env: "it-academy"
+  hosts:
+    bastion:
+      ansible_host: <бастион>
+      ansible_user: jump_sa
