@@ -37,4 +37,26 @@ locals {
 
   k3s_ips = [for n in local.k3s_index : "${var.k3s_subnet}${n}"]
   k8s_ips = [for n in local.k8s_index : "${var.k8s_subnet}${n}"]
+
+  lab_login_lxc = <<-EOT
+    for i in $(seq 1 30); do systemctl is-system-running 2>/dev/null | grep -qE "running|degraded" && break; sleep 2; done
+    mkdir -p /etc/ssh/sshd_config.d /run/sshd
+    grep -qF "Include /etc/ssh/sshd_config.d/" /etc/ssh/sshd_config || sed -i "1i Include /etc/ssh/sshd_config.d/*.conf" /etc/ssh/sshd_config
+    printf "PermitRootLogin yes\nPasswordAuthentication yes\n" > /etc/ssh/sshd_config.d/99-lab-root-login.conf
+    sshd -t
+    systemctl enable ssh >/dev/null 2>&1 || true
+    systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || true
+    systemctl is-active --quiet ssh || systemctl start ssh || true
+  EOT
+
+  lab_login_vm = <<-EOT
+    cloud-init status --wait >/dev/null 2>&1 || true
+    sudo sh -c 'mkdir -p /etc/ssh/sshd_config.d /run/sshd
+    grep -qF "Include /etc/ssh/sshd_config.d/" /etc/ssh/sshd_config || sed -i "1i Include /etc/ssh/sshd_config.d/*.conf" /etc/ssh/sshd_config
+    printf "PermitRootLogin yes\nPasswordAuthentication yes\n" > /etc/ssh/sshd_config.d/99-lab-root-login.conf
+    echo "root:${var.vm_password}" | chpasswd
+    sshd -t
+    systemctl enable ssh >/dev/null 2>&1 || true
+    systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || true'
+  EOT
 }

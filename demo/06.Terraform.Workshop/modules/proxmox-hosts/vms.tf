@@ -52,30 +52,6 @@ resource "proxmox_virtual_environment_vm" "k3s" {
   lifecycle {
     ignore_changes = [disk]
   }
-
-  connection {
-    type        = "ssh"
-    host        = local.k3s_ips[count.index]
-    user        = var.vm_user
-    private_key = local.ssh_privkey
-    timeout     = "5m"
-  }
-
-  provisioner "remote-exec" {
-    on_failure = continue
-
-    inline = [
-      <<-EOT
-        cloud-init status --wait >/dev/null 2>&1 || true
-        sudo sh -c 'mkdir -p /etc/ssh/sshd_config.d
-        grep -qF "Include /etc/ssh/sshd_config.d/" /etc/ssh/sshd_config || sed -i "1i Include /etc/ssh/sshd_config.d/*.conf" /etc/ssh/sshd_config
-        printf "PermitRootLogin yes\nPasswordAuthentication yes\n" > /etc/ssh/sshd_config.d/99-lab-root-login.conf
-        echo "root:${var.vm_password}" | chpasswd
-        sshd -t
-        systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || true'
-      EOT
-    ]
-  }
 }
 
 resource "proxmox_virtual_environment_vm" "k8s" {
@@ -131,29 +107,5 @@ resource "proxmox_virtual_environment_vm" "k8s" {
 
   lifecycle {
     ignore_changes = [disk]
-  }
-
-  connection {
-    type        = "ssh"
-    host        = local.k8s_ips[count.index]
-    user        = var.vm_user
-    private_key = local.ssh_privkey
-    timeout     = "5m"
-  }
-
-  provisioner "remote-exec" {
-    on_failure = continue
-
-    inline = [
-      <<-EOT
-        cloud-init status --wait >/dev/null 2>&1 || true
-        sudo sh -c 'mkdir -p /etc/ssh/sshd_config.d
-        grep -qF "Include /etc/ssh/sshd_config.d/" /etc/ssh/sshd_config || sed -i "1i Include /etc/ssh/sshd_config.d/*.conf" /etc/ssh/sshd_config
-        printf "PermitRootLogin yes\nPasswordAuthentication yes\n" > /etc/ssh/sshd_config.d/99-lab-root-login.conf
-        echo "root:${var.vm_password}" | chpasswd
-        sshd -t
-        systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || true'
-      EOT
-    ]
   }
 }
