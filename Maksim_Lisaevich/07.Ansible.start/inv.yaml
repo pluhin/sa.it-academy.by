@@ -1,0 +1,14 @@
+all_workers:
+  hosts:
+    host03:
+      ansible_host: 192.168.202.3
+    host04:
+       ansible_host: 192.168.202.4
+jump_sa:
+  vars:
+    env: "it-academy"
+  hosts:
+    bastion:
+      ansible_host: 178.124.206.53
+      ansible_user: jump_sa
+      

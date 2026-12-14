@@ -1,0 +1,34 @@
+- hosts: "{{ host | default('host03') }}"
+  tasks:
+  - name: Print user_to_add
+    debug:
+      msg: "You requested user {{ user_to_add }}"
+  - name: Print user_group
+    debug:
+      msg: "You requested group {{ user_group }}"
+  - name: Ensure group exists
+    ansible.builtin.group:
+      name: "{{ user_group }}"
+      state: present
+  - name: Creating user {{ user_to_add | default('myuser') }} and assigning group {{ user_group | default('sudo') }}
+    user:
+      name: "{{ user_to_add }}"
+      comment: Managed by ansible
+      password: "{{ user_pass | password_hash('sha512', password_salt) }}"
+      groups: "{{ user_group }}"
+      append: true
+      state: present
+  - name: Check
+    shell: |
+      grep "{{ user_to_add }}" /etc/passwd
+      date
+    register: out
+  - debug:
+      msg: "{{ out.stdout_lines }}"
+        #msg: "{{ out }}"
+
+  # - name: Removing user {{ user_to_add }}
+  #   user:
+  #     name: "{{ user_to_add }}"
+  #     state: absent
+  #     remove: true
