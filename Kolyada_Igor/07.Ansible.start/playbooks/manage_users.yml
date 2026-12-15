@@ -1,0 +1,20 @@
+---
+- name: Manage users and groups on remote host
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Ensure group exists
+      ansible.builtin.group:
+        name: "{{ new_group_name }}"
+        state: present
+
+    - name: Create user and assign to group
+      ansible.builtin.user:
+        name: "{{ new_user_name }}"
+        group: "{{ new_group_name }}"
+        groups: "{{ new_group_name }}"
+        password: "{{ new_user_password_hash }}"
+        shell: "{{ new_user_shell }}"
+        create_home: yes
+        state: present
+        update_password: on_create
