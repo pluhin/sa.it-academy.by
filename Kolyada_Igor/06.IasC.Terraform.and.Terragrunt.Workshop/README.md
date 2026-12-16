@@ -124,3 +124,4 @@ In the Proxmox UI: Datacenter -> pve -> VM (`k3s-3`, `k8s-5`, `k8s-6`) -> **Clou
 - Changing container memory/cores updates the resource **in place** (plan shows `~ update in-place`).
 - Changing the VM disk coming from the template can force replacement unless `lifecycle { ignore_changes = [disk] }` is set; this lifecycle rule tells OpenTofu not to track/touch the disk after creation so that template disk differences do not trigger destroy/recreate of the VM.
 - Creating a machine outside your VMID block (e.g. `-var student_id=4`) is stopped by Proxmox VMID uniqueness and/or the API token's pool permissions (`403 Permission check failed`), confirming the VMID block is the hard boundary.
+<img width="954" height="364" alt="Снимок экрана — 2026-12-16 в 15 19 35" src="https://github.com/user-attachments/assets/8a7a1d7c-3904-4009-a852-743ea16eb99d" />
