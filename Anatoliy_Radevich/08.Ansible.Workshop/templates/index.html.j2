@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ item.site_title }}</title>
+</head>
+<body>
+    <h1>Welcome to {{ item.domain }} ({{ item.site_title }})</h1>
+    <ul>
+        <li><strong>Host name:</strong> {{ ansible_hostname }}</li>
+        <li><strong>FQDN:</strong> {{ ansible_fqdn }}</li>
+    </ul>
+</body>
+</html>

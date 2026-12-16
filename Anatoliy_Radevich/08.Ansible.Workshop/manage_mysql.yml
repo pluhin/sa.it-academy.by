@@ -1,0 +1,34 @@
+---
+- name: Manage MySQL database and user
+  hosts: targets
+  become: true
+
+  vars:
+    db_name: "app_db"
+    db_user: "app_user"
+    db_password: ""
+    db_state: "present" # accepts 'present' or 'absent'
+
+  tasks:
+    - name: Ensure Python PyMySQL library is installed on target host
+      ansible.builtin.apt:
+        name: python3-pymysql
+        state: present
+        update_cache: true
+      when: db_state == "present"
+
+    - name: Manage MySQL database ({{ db_state }})
+      ansible.mysql.mysql_db:
+        name: "{{ db_name }}"
+        state: "{{ db_state }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+
+    - name: Manage MySQL user ({{ db_state }})
+      ansible.mysql.mysql_user:
+        name: "{{ db_user }}"
+        password: "{{ db_password }}"
+        priv: "{{ db_name }}.*:ALL"
+        host: "%"
+        state: "{{ db_state }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+      no_log: true

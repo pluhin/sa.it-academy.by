@@ -1,0 +1,53 @@
+name: Manage MySQL DB and User
+
+on:
+  workflow_dispatch:
+    inputs:
+      db_name:
+        description: 'Database name'
+        required: true
+        type: string
+        default: 'workshop_db'
+      db_user:
+        description: 'MySQL username'
+        required: true
+        type: string
+        default: 'workshop_user'
+      action:
+        description: 'Action to perform'
+        required: true
+        type: choice
+        default: 'create'
+        options:
+          - create
+          - delete
+
+jobs:
+  configure-mysql:
+    runs-on: [self-hosted, Linux, X64]
+    defaults:
+      run:
+        working-directory: Anatoliy_Radevich/08.Ansible.Workshop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ansible.mysql collection
+        run: ansible-galaxy collection install ansible.mysql
+
+      - name: Map action input to Ansible state
+        id: set_state
+        run: |
+          if [ "${{ inputs.action }}" == "create" ]; then
+            echo "state=present" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=absent" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Ansible playbook
+        env:
+          DB_PASSWORD: ${{ secrets.MYSQL_USER_PASSWORD }}
+        run: |
+          ansible-playbook -i inventory.ini manage_mysql.yml \
+            --extra-vars "db_name=${{ inputs.db_name }} db_user=${{ inputs.db_user }} db_state=${{ steps.set_state.outputs.state }} db_password=$DB_PASSWORD"
