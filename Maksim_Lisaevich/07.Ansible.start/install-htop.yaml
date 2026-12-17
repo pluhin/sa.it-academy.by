@@ -1,0 +1,8 @@
+- name: Install htop
+  hosts: host03
+
+  tasks:
+    - name: Install htop
+      ansible.builtin.package:
+        name: htop
+        state: present

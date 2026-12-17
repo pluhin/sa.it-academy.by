@@ -1,0 +1,9 @@
+- name: Print Hello Ansible message
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Print message to console
+      ansible.builtin.debug:
+        msg: "Hello, Ansible!"

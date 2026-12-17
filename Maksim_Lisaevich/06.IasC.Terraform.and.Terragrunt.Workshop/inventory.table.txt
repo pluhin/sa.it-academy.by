@@ -1,0 +1,8 @@
+| host | vmid | ip | purpose |
+| --- | --- | --- | --- |
+| ws-2 | 2002 | 192.168.201.2 | Ansible workshop target (08) |
+| sa-3 | 3003 | 192.168.202.3 | sandbox |
+| sa-4 | 3004 | 192.168.202.4 | sandbox |
+| k3s-2 | 1302 | 192.168.203.2 | k3s cluster (11) |
+| k8s-3 | 1803 | 192.168.208.3 | kubespray cluster (11) |
+| k8s-4 | 1804 | 192.168.208.4 | kubespray cluster (11) |
