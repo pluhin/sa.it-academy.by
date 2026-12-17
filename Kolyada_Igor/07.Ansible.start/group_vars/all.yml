@@ -1,0 +1,5 @@
+---
+new_user_name: "devops_user"
+new_group_name: "devops_group"
+new_user_password_hash: "$6$LcEi/8e7oF/QcL51$yqpauk1RLCoqhuGyO6GqyitFHg7BAS/oaiS8RpqHYE1OJMwhthNx03zf/DRcLrImf2jD1ozjS5mqrB/s7kiCJ."
+new_user_shell: "/bin/bash"
