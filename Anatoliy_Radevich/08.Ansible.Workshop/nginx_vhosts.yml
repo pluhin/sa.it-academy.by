@@ -1,0 +1,64 @@
+---
+- name: Install and configure Nginx with two virtual hosts
+  hosts: targets
+  become: true
+
+  vars:
+    vhosts:
+      - domain: site1.local
+        site_title: "First Virtual Host"
+      - domain: site2.local
+        site_title: "Second Virtual Host"
+
+  tasks:
+    - name: Update apt cache and install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Remove default Nginx site symlink
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload Nginx
+
+    - name: Create document root directories for virtual hosts
+      ansible.builtin.file:
+        path: "/var/www/{{ item.domain }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+      loop: "{{ vhosts }}"
+
+    - name: Deploy index.html from template for each virtual host
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "/var/www/{{ item.domain }}/index.html"
+        owner: www-data
+        group: www-data
+        mode: '0644'
+      loop: "{{ vhosts }}"
+
+    - name: Deploy Nginx virtual host config from template
+      ansible.builtin.template:
+        src: templates/vhost.conf.j2
+        dest: "/etc/nginx/sites-available/{{ item.domain }}.conf"
+        mode: '0644'
+      loop: "{{ vhosts }}"
+      notify: Reload Nginx
+
+    - name: Enable virtual hosts by creating symlinks
+      ansible.builtin.file:
+        src: "/etc/nginx/sites-available/{{ item.domain }}.conf"
+        dest: "/etc/nginx/sites-enabled/{{ item.domain }}.conf"
+        state: link
+      loop: "{{ vhosts }}"
+      notify: Reload Nginx
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
