@@ -1,0 +1,60 @@
+- name: Install and configure nginx
+  hosts: nginx
+  vars_files: vars/sites.yml
+  
+  tasks:
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Prepare site folders
+      ansible.builtin.file:
+        path: "/var/www/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ site_list }}"
+
+    - name: Copy index files
+      ansible.builtin.template:
+        src: templates/index.j2
+        dest: /var/www/{{ item }}/index.html
+        mode: "0644"
+      loop: "{{ site_list }}"
+
+    - name: Copy site configuration
+      ansible.builtin.template:
+        src: templates/site.conf.j2
+        dest: /etc/nginx/sites-available/{{ item }}
+        mode: "0644"
+      notify: Reload nginx
+      loop: "{{ site_list }}"
+      
+    - name: Enable site configuration
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/{{ item }}
+        dest: /etc/nginx/sites-enabled/{{ item }}
+        state: link
+      notify: Reload nginx
+      loop: "{{ site_list }}"
+
+    - name: Add sites to hosts file
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "127.0.0.1 {{ item }}"
+      loop: "{{ site_list }}"
+
+  post_tasks:
+    - name: Check sites
+      ansible.builtin.uri:
+        url: http://{{ item }}
+        return_content: true
+      register: this
+      failed_when: "this is failed or item not in this.content"
+      loop: "{{ site_list }}"    
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
