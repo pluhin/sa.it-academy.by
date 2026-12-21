@@ -1,0 +1,45 @@
+name: Manage MySQL DB and User
+
+on:
+  workflow_dispatch:
+    inputs:
+      db_name:
+        description: 'Database name'
+        required: true
+        type: string
+        default: 'test'
+      db_user:
+        description: 'Username'
+        required: true
+        type: string
+        default: 'test'
+      action:
+        description: 'Action to perform'
+        required: true
+        type: choice
+        default: 'create'
+        options:
+        - create
+        - delete
+
+jobs:
+  manage_db:
+    runs-on: [self-hosted]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set desired db state
+        id: set_state
+        run: |
+          if [ "${{ inputs.action }}" == "create" ]; then
+            echo "DB_STATE=present" >> "$GITHUB_ENV"
+          else
+            echo "DB_STATE=absent" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run ansible playbook
+        run : |
+          ansible-playbook -i inv.yml mysql.yml -u root \
+          --extra-vars "db_name=${{ inputs.db_name }} db_user=${{ inputs.db_user }} db_pass=${{ secrets._08_ANSI_USER_PASS }} db_state=$DB_STATE"

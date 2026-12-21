@@ -1,0 +1,30 @@
+- hosts: mysql
+
+  pre_tasks:
+    - name: Validate
+      debug:
+        msg:
+        - "DB host: {{ ansible_host }}"
+        - "DB name: {{ db_name }}"
+        - "DB user: {{ db_user }}"
+        - "Desired DB state: {{ db_state }}"
+      tags: always
+  
+  tasks:
+  - name: "Manage db: create or delete"
+    ansible.mysql.mysql_db:
+      name: "{{ db_name }}"
+      encoding: utf8
+      collation: utf8_bin
+      state: "{{ db_state }}"
+      login_unix_socket: /var/run/mysqld/mysqld.sock
+
+  - name: "Manage user {{ db_user }} for {{ db_name }}"
+    ansible.mysql.mysql_user:
+      name: "{{ db_user }}"
+      host: "%"
+      password: "{{ db_pass }}"
+      priv: "{{ db_name }}.*:ALL"
+      state: "{{ db_state }}"
+      login_unix_socket: /var/run/mysqld/mysqld.sock
+    no_log: true
