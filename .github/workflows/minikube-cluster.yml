@@ -1,0 +1,41 @@
+name: Minikube Cluster Setup
+
+on:
+  pull_request:
+    branches:
+      - md-sa2-37-26
+    paths:
+      - 'Anatoliy_Radevich/10.Kubernetes/**'
+      - '.github/workflows/minikube-cluster.yml'
+
+env:
+  MINIKUBE_DRIVER: docker
+  MINIKUBE_NODES: 1
+  MINIKUBE_CPUS: 2
+  MINIKUBE_MEMORY: 2048mb
+
+jobs:
+  setup-minikube:
+    name: Create and Verify Minikube Cluster
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Start Minikube Cluster and Measure Spin-up Time
+        uses: medyagh/setup-minikube@master
+        with:
+          driver: ${{ env.MINIKUBE_DRIVER }}
+          nodes: ${{ env.MINIKUBE_NODES }}
+          cpus: ${{ env.MINIKUBE_CPUS }}
+          memory: ${{ env.MINIKUBE_MEMORY }}
+
+      - name: Inspect Cluster Metrics (Nodes, K8s Version, Status)
+        run: |
+          echo "=== Cluster Info ==="
+          kubectl cluster-info
+          echo "=== Nodes & Kubernetes Version ==="
+          kubectl get nodes -o wide
+          echo "=== System Pods ==="
+          kubectl get pods -A
