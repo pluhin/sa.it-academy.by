@@ -92,9 +92,18 @@ minikube delete    # снести кластер совсем
 Настоящий kubeadm-кластер на двух ваших виртуалках в `192.168.208.0/16`.
 Управляющая машина — та, с которой запускаете ansible.
 
-```bash
-cd ~/10.K8s.Install/kubespray
+Сам kubespray — обычный git-репозиторий, его надо клонировать. Каталог
+`~/10.K8s.Install` — просто рабочее место, назвать можно как угодно:
 
+```bash
+mkdir -p ~/10.K8s.Install && cd ~/10.K8s.Install
+git clone https://github.com/kubernetes-sigs/kubespray.git
+cd kubespray
+```
+
+Дальше внутри клона собираем окружение:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -U pip setuptools wheel
@@ -105,6 +114,10 @@ cat requirements.txt
 Venv обязателен: kubespray прибит к своей версии ansible, системный почти
 наверняка не подойдёт. На занятии встала связка ansible 14.7.0 /
 ansible-core 2.21.7, kubespray v2.32.0.
+
+Если возвращаетесь к уже собранному окружению — клонировать и ставить
+заново не нужно, достаточно `cd ~/10.K8s.Install/kubespray` и
+`source .venv/bin/activate`.
 
 ### Инвентарь
 
