@@ -1,0 +1,30 @@
+name: KinD Cluster Setup
+
+on:
+  push:
+    branches:
+      - md-sa2-37-26
+    paths:
+      - 'Anatoliy_Radevich/10.Kubernetes/**'
+      - '.github/workflows/kind-cluster.yml'
+
+jobs:
+  setup-kind:
+    name: Create and Verify KinD Cluster
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create KinD Cluster
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: ci-cluster
+          wait: 60s
+
+      - name: Verify Cluster Status
+        run: |
+          kubectl cluster-info
+          kubectl get nodes -o wide
+          kubectl get pods -A
