@@ -1,0 +1,30 @@
+name: Check Kubernetes Pods Status
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 * * * *'
+
+jobs:
+  check-pods:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      - name: Check pods in all namespaces
+        run: |
+          kubectl get pods -A
+          FAILED_PODS=$(kubectl get pods -A --no-headers | grep -E "CrashLoopBackOff|Error|Failed|ImagePullBackOff|ErrImagePull|Unknown" || true)
+          if [ -n "$FAILED_PODS" ]; then
+            echo "::error::Found crashed or failed pods!"
+            echo "$FAILED_PODS"
+            exit 1
+          fi
+          echo "All pods are running normally."
