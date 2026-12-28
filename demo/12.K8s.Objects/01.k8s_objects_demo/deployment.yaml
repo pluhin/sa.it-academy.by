@@ -1,0 +1,44 @@
+# Deployment: желаемое число одинаковых подов плюс стратегия обновления.
+# maxUnavailable: 0 — обновление без просадки: сначала поднимается новый под,
+# только потом гасится старый. Ради этого держим maxSurge: 1.
+# Смена тега образа — изменение шаблона пода, значит новый ReplicaSet и rollout.
+# Изменение replicas шаблон не трогает, rollout не запускается.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webserver
+  labels:
+    app: simple-web
+spec:
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: simple-web
+  template:
+    metadata:
+      labels:
+        app: simple-web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 50m        # 1000m = одно ядро
+              memory: 50Mi
+            limits:
+              cpu: 100m
+              memory: 100Mi

@@ -1,0 +1,57 @@
+# Приложение целиком: Deployment плюс Service перед ним.
+# Service — стабильный адрес и DNS-имя для группы подов; связь с подами
+# только через selector, поэтому labels в шаблоне пода должны совпадать.
+#
+# type оставлен ClusterIP: наружу выходим не через Service, а через Istio
+# (см. ../02.k8s_istio_demo/). LoadBalancer на bare metal навсегда остался
+# бы в <pending> — провайдера, который выдаёт внешний адрес, в кластере нет.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webserver-app
+  labels:
+    app: simple-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: simple-web
+  template:
+    metadata:
+      labels:
+        app: simple-web
+        version: v1
+    spec:
+      containers:
+        - name: web
+          image: nginx:alpine
+          command: ["/bin/sh", "-c"]
+          args:
+            - echo "<h1>simple-web v1</h1>" > /usr/share/nginx/html/index.html
+              && exec nginx -g 'daemon off;'
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 50Mi
+            limits:
+              cpu: 100m
+              memory: 100Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: simple-web-service
+  labels:
+    app: simple-web
+spec:
+  type: ClusterIP
+  selector:
+    app: simple-web
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+      name: http

@@ -1,0 +1,38 @@
+# Вторая версия того же приложения. Label app: simple-web тот же, поэтому
+# Service видит поды обеих версий сразу — и без DestinationRule трафик
+# размажется по ним поровну. Различает версии только label version.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webserver-app-v2
+  labels:
+    app: simple-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: simple-web
+      version: v2
+  template:
+    metadata:
+      labels:
+        app: simple-web
+        version: v2
+    spec:
+      containers:
+        - name: web
+          image: nginx:alpine
+          command: ["/bin/sh", "-c"]
+          args:
+            - echo "<h1>simple-web v2</h1>" > /usr/share/nginx/html/index.html
+              && exec nginx -g 'daemon off;'
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 50Mi
+            limits:
+              cpu: 100m
+              memory: 100Mi

@@ -1,0 +1,23 @@
+# Liveness: контейнер жив, но завис. Первые 30 секунд файл есть, потом
+# исчезает, проба начинает падать и kubelet перезапускает контейнер.
+# Смотреть на колонку RESTARTS и на события пода.
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: liveness-exec
+  labels:
+    test: liveness
+spec:
+  containers:
+    - name: liveness
+      image: busybox
+      args:
+        - /bin/sh
+        - -c
+        - touch /tmp/healthy; sleep 30; rm -f /tmp/healthy; sleep 600
+      livenessProbe:
+        exec:
+          command: ["cat", "/tmp/healthy"]
+        initialDelaySeconds: 5
+        periodSeconds: 5

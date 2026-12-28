@@ -1,0 +1,18 @@
+# Самый простой Pod: один контейнер, который что-то делает и завершается.
+# Нужен, чтобы показать жизненный цикл: Pending -> Running -> Succeeded,
+# и что Pod сам по себе никто не перезапускает.
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-exec
+spec:
+  restartPolicy: Never
+  containers:
+    - name: test-pod
+      image: busybox
+      command: ["/bin/sh", "-c"]
+      args:
+        - date; echo "--- env ---"; env | sort | head -15;
+          echo "--- dns ---"; nslookup kubernetes.default.svc.cluster.local;
+          echo "Умру через 10 секунд"; sleep 10;

@@ -1,0 +1,52 @@
+# Канарейка на весах. То, ради чего в ingress-nginx городят аннотации
+# canary-*, здесь два поля спецификации.
+#
+#   DestinationRule — режет поды Service на subsets по labels;
+#   VirtualService  — раскидывает проценты между subsets.
+#
+# Веса — вероятность на запрос, а не квота: на сотне запросов 90/10
+# выглядит как 88/12 или 93/7. Это нормально, так и объясняем.
+
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: simple-web-dr
+  namespace: default
+spec:
+  host: simple-web-service
+  subsets:
+    - name: v1
+      labels:
+        version: v1
+    - name: v2
+      labels:
+        version: v2
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: simple-web-vs
+  namespace: default
+spec:
+  hosts:
+    - app.k8s-XX.sa
+    - app.k8s-YY.sa
+  gateways:
+    - simple-web-gateway
+  http:
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: simple-web-service
+            subset: v1
+            port:
+              number: 80
+          weight: 90
+        - destination:
+            host: simple-web-service
+            subset: v2
+            port:
+              number: 80
+          weight: 10

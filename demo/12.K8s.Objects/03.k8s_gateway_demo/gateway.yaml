@@ -1,0 +1,61 @@
+# Gateway API — преемник Ingress. Вместо одного объекта с аннотациями три
+# с разными владельцами: GatewayClass выбирает реализацию (создаёт контроллер),
+# Gateway описывает точку входа, HTTPRoute — правила маршрутизации.
+#
+# NginxProxy — это уже не Gateway API, а настройка конкретной реализации.
+# nginx-gateway-fabric сам владеет Deployment и Service шлюза и откатывает
+# ручные правки, поэтому тип сервиса и NodePort задаются здесь, декларативно.
+
+apiVersion: gateway.nginx.org/v1alpha2
+kind: NginxProxy
+metadata:
+  name: workshop-proxy
+  namespace: workshop
+spec:
+  kubernetes:
+    service:
+      type: NodePort
+      externalTrafficPolicy: Cluster
+      nodePorts:
+        - listenerPort: 80
+          port: 30001
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: workshop-gw
+  namespace: workshop
+spec:
+  gatewayClassName: nginx
+  infrastructure:
+    parametersRef:
+      group: gateway.nginx.org
+      kind: NginxProxy
+      name: workshop-proxy
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      hostname: "*.sa"
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  namespace: workshop
+spec:
+  parentRefs:
+    - name: workshop-gw
+  hostnames:
+    - app.k8s-XX.sa
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: web
+          port: 80

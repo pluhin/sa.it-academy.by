@@ -1,0 +1,49 @@
+# Istio, классическая пара объектов из группы networking.istio.io.
+#
+#   Gateway        — точка входа: какой под-шлюз (selector), какой порт,
+#                    какие Host принимаем. Сам по себе никуда не маршрутизирует.
+#   VirtualService — правила: для этого Host и этого пути отправить в такой-то
+#                    Service. Привязывается к Gateway через gateways:.
+#
+# Разделение не случайное: Gateway обычно держит платформенная команда,
+# VirtualService пишет команда приложения.
+#
+# XX и YY — последние октеты ваших нод k8s (у студента N это 2N-1 и 2N).
+
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: simple-web-gateway
+  namespace: default
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - app.k8s-XX.sa
+        - app.k8s-YY.sa
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: simple-web-vs
+  namespace: default
+spec:
+  hosts:
+    - app.k8s-XX.sa
+    - app.k8s-YY.sa
+  gateways:
+    - simple-web-gateway
+  http:
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: simple-web-service
+            port:
+              number: 80
