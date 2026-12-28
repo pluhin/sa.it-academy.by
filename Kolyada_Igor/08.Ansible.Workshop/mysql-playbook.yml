@@ -1,0 +1,27 @@
+---
+- name: Manage MySQL database and user
+  hosts: dbservers
+  become: true
+  vars:
+    db_name: "{{ db_name | default('testdb') }}"
+    db_user: "{{ db_user | default('testuser') }}"
+    desired_state: "{{ desired_state | default('present') }}"
+    db_password: "{{ db_password }}"
+
+  tasks:
+    - name: Ensure database is {{ desired_state }}
+      ansible.mysql.mysql_db:
+        name: "{{ db_name }}"
+        state: "{{ desired_state }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+      no_log: true
+
+    - name: Ensure user is {{ desired_state }}
+      ansible.mysql.mysql_user:
+        name: "{{ db_user }}"
+        host: "%"
+        password: "{{ db_password }}"
+        priv: "{{ db_name }}.*:ALL"
+        state: "{{ desired_state }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+      no_log: true

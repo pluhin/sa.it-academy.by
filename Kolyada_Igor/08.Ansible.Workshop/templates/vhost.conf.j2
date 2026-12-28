@@ -1,0 +1,11 @@
+server {
+    listen 80;
+    server_name {{ item.fqdn }};
+
+    root /var/www/{{ item.name }};
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

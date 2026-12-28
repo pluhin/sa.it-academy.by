@@ -1,0 +1,65 @@
+---
+- name: Install and configure Nginx with two virtual hosts
+  hosts: webservers
+  become: true
+  vars:
+    vhosts:
+      - name: site1
+        fqdn: site1.local
+      - name: site2
+        fqdn: site2.local
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: yes
+
+    - name: Create site directories
+      ansible.builtin.file:
+        path: "/var/www/{{ item.name }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      loop: "{{ vhosts }}"
+
+    - name: Deploy virtual host configs
+      ansible.builtin.template:
+        src: templates/vhost.conf.j2
+        dest: "/etc/nginx/sites-available/{{ item.name }}.conf"
+        owner: root
+        group: root
+        mode: '0644'
+      loop: "{{ vhosts }}"
+      notify: Restart nginx
+
+    - name: Enable virtual hosts
+      ansible.builtin.file:
+        src: "/etc/nginx/sites-available/{{ item.name }}.conf"
+        dest: "/etc/nginx/sites-enabled/{{ item.name }}.conf"
+        state: link
+      loop: "{{ vhosts }}"
+      notify: Restart nginx
+
+    - name: Remove default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Restart nginx
+
+    - name: Deploy index.html for each virtual host
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "/var/www/{{ item.name }}/index.html"
+        owner: root
+        group: root
+        mode: '0644'
+      loop: "{{ vhosts }}"
+
+  handlers:
+    - name: Restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
