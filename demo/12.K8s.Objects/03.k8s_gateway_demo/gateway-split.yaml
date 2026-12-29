@@ -10,7 +10,7 @@ spec:
   parentRefs:
     - name: workshop-gw
   hostnames:
-    - app.k8s-XX.sa
+    - app.k3s-XX.sa
   rules:
     - matches:
         - path:

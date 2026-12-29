@@ -5,10 +5,11 @@
 
 С 11-го занятия у вас есть доступ к двум кластерам и `kubectl` на рабочей
 машине. Сегодня начали писать манифесты руками: Pod и пробы, Deployment и
-rollout, Service, потом вход снаружи через Istio. Gateway API — третью часть —
-показать не успели, файлы и разбор лежат в разделе 6.
+rollout, Service, потом вход снаружи через Istio. Третья часть, Gateway API, —
+на самостоятельный разбор: ход работы в разделе 6, задание 3 — в вики.
 
-Все команды выполняются с рабочей машины, в контексте `k8s`:
+Все команды выполняются с рабочей машины, в контексте `k8s` (кроме раздела 6,
+он для `k3s`):
 
 ```bash
 kubectl config use-context k8s
@@ -23,14 +24,16 @@ kubectl config use-context k8s
 | k8s node1 (control plane) | `192.168.208.<2N-1>` |
 | k8s node2 | `192.168.208.<2N>` |
 | имена для Istio | `app.k8s-<2N-1>.sa` и `app.k8s-<2N>.sa` |
+| k3s | `192.168.203.<N>` |
+| имя для Gateway API | `app.k3s-<N>.sa` |
 
 У преподавателя `N = 5`: ноды `192.168.208.9` и `192.168.208.10`, имена
 `app.k8s-9.sa` и `app.k8s-10.sa`. В командах ниже стоят его адреса,
 подставляйте свои.
 
-В манифестах `02.k8s_istio_demo/` и `03.k8s_gateway_demo/` имена хостов
-оставлены как `app.k8s-XX.sa` и `app.k8s-YY.sa` — подставьте свои, причём в
-**обоих** файлах Istio:
+В манифестах имена хостов оставлены как `app.k8s-XX.sa` и `app.k8s-YY.sa`, а в
+файлах для k3s — `app.k3s-XX.sa`. Подставьте свои, причём в **обоих** файлах
+Istio:
 
 ```bash
 cd 02.k8s_istio_demo
@@ -51,7 +54,10 @@ sed -i 's/app.k8s-XX.sa/app.k8s-9.sa/; s/app.k8s-YY.sa/app.k8s-10.sa/' istio-gw-
 | `02.k8s_istio_demo/istio-gw-vs.yaml` | Gateway + VirtualService — вход снаружи |
 | `02.k8s_istio_demo/app-v2.yaml` | вторая версия приложения, тот же Service |
 | `02.k8s_istio_demo/istio-canary.yaml` | DestinationRule + веса 90/10 |
-| `03.k8s_gateway_demo/*` | Gateway API — показать не успели, см. раздел 6 |
+| `03.k8s_gateway_demo/app.yaml`, `app-next.yaml` | две версии приложения для k3s |
+| `03.k8s_gateway_demo/gateway.yaml` | NginxProxy + Gateway + HTTPRoute на классе `nginx` |
+| `03.k8s_gateway_demo/gateway-split.yaml` | тот же маршрут с весами 90/10 |
+| `03.k8s_gateway_demo/gateway-istio.yaml` | тот же маршрут на классе `istio`, для `k8s` |
 
 ## 1. Pod: три разных вопроса к контейнеру
 
@@ -328,14 +334,25 @@ kubectl delete -f ../01.k8s_objects_demo/app.yaml
 kubectl label ns default istio-injection-
 ```
 
-Если пойдёте в раздел 6 — `app.yaml` не удаляйте, маршрут Gateway API ведёт в
-тот же `simple-web-service`. `nodePort` 30001 у `istio-ingressgateway` тоже не
-трогаем: на него смотрит бастион.
+Если хотите попробовать 6.8 — `app.yaml` не удаляйте, маршрут ведёт в тот же
+`simple-web-service`. `nodePort` 30001 у `istio-ingressgateway` тоже не трогаем:
+на него смотрит бастион.
 
-## 6. Gateway API — показать не успели
+## 6. Gateway API — самостоятельно, на k3s
 
-Файлы лежат в `03.k8s_gateway_demo/`. Для короткого прогона хватает одного
-`gateway-istio.yaml` поверх приложения из раздела 3.
+На занятии до этой части не дошли, поэтому она уходит на самостоятельный
+разбор: прочитать здесь, сделать по заданию 3 из вики. Istio остаётся на `k8s`,
+Gateway API ставим на `k3s`. Бастион сам выбирает кластер по имени:
+
+| Имя | Куда ведёт | Кто отвечает |
+| --- | --- | --- |
+| `*.k8s-<N>.sa` | `192.168.208.<N>:30001` | Istio |
+| `*.k3s-<N>.sa` | `192.168.203.<N>:30001` | Gateway API |
+
+`<N>` здесь — последнее число в адресе ноды. У преподавателя k3s —
+`192.168.203.5`, имя — `app.k3s-5.sa`.
+
+### 6.1. Зачем это, если есть Ingress
 
 `Ingress` из кластера никуда не делся, но развитие остановлено: новых полей в
 нём не будет. В самом объекте есть только хост и путь, всё остальное живёт в
@@ -356,45 +373,135 @@ Gateway API разносит это на три объекта с разными
 | `Gateway` | администратор платформы | точка входа: порты, протоколы, домены, TLS |
 | `HTTPRoute` | команда приложения | правила маршрутизации до своих сервисов |
 
-Сами CRD Gateway API в кластере нужно поставить — Kubernetes их из коробки не
-несёт:
+Параллель с разделом 4 прямая: `Gateway` занял место Gateway Istio,
+`HTTPRoute` — место VirtualService. Разница в том, что эти объекты понимает не
+только Istio, но и NGINX Gateway Fabric, Envoy Gateway, Traefik и другие.
+
+### 6.2. Что уже есть в k3s
 
 ```bash
-kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml
-kubectl get crd | grep gateway
+kubectl --context k3s get crd | grep gateway.networking.k8s.io
+kubectl --context k3s get gatewayclass
 ```
 
-Istio умеет быть реализацией Gateway API, отдельный контроллер для него не
-нужен — GatewayClass `istio` появится сам, как только в кластере есть CRD. Для
-`gateway.yaml` нужен ещё nginx-gateway-fabric. Дальше тот же маршрут, что в
-разделе 4, но стандартными объектами:
+Первая команда покажет десяток CRD: k3s с версии 1.37 ставит их сам. Вторая
+ответит `No resources found`. Это и есть устройство Gateway API: CRD — только
+словарь, а понимать его должна реализация, и её пока нет.
+
+Если и первый список пуст, у вас k3s старше 1.37: поставьте CRD командой из
+6.8, только с `--context k3s`.
+
+### 6.3. Ставим реализацию
+
+```bash
+NGF=https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v2.9.2/deploy
+kubectl --context k3s apply --server-side -f $NGF/crds.yaml
+kubectl --context k3s apply -f $NGF/nodeport/deploy.yaml
+kubectl --context k3s -n nginx-gateway rollout status deploy
+kubectl --context k3s get gatewayclass
+```
+
+```
+NAME    CONTROLLER                                   ACCEPTED   AGE
+nginx   gateway.nginx.org/nginx-gateway-controller   True       2m26s
+```
+
+У преподавателя это заняло две с половиной минуты, почти половина ушла на образ.
+Образ есть и под amd64, и под arm64. Пока идёт установка, в событиях мелькнёт
+`secret "server-tls" not found` — секрет создаёт соседняя задача, ждать.
+
+`--server-side` в первой строке обязателен. Обычный `apply` хранит копию
+манифеста в аннотации, а один из CRD туда не помещается:
+
+```
+The CustomResourceDefinition "nginxproxies.gateway.nginx.org" is invalid:
+metadata.annotations: Too long: may not be more than 262144 bytes
+```
+
+### 6.4. Приложение и маршрут
 
 ```bash
 cd ../03.k8s_gateway_demo
-sed -i 's/app.k8s-XX.sa/app.k8s-9.sa/; s/app.k8s-YY.sa/app.k8s-10.sa/' gateway-istio.yaml
-kubectl apply -f gateway-istio.yaml
-kubectl get gatewayclass,gateway,httproute
+sed -i 's/app.k3s-XX.sa/app.k3s-5.sa/' gateway.yaml gateway-split.yaml
+kubectl --context k3s create ns workshop
+kubectl --context k3s -n workshop apply -f app.yaml -f app-next.yaml -f gateway.yaml
+kubectl --context k3s -n workshop get gateway,httproute,deploy,svc
 ```
 
-Параллель с разделом 4 прямая: `Gateway` занял место Gateway Istio,
-`HTTPRoute` — место VirtualService. Разница в том, что эти объекты понимает не
-только Istio: тот же `HTTPRoute` работает на nginx-gateway-fabric, Envoy
-Gateway, Traefik и остальных реализациях — меняется одна строка
-`gatewayClassName`.
+```
+NAME                                            CLASS   ADDRESS       PROGRAMMED   AGE
+gateway.gateway.networking.k8s.io/workshop-gw   nginx   10.43.5.167   True         30s
 
-Проверка отличается от раздела 4 одной деталью: Istio на каждый `Gateway`
-поднимает **собственный** под-шлюз и собственный Service, а не переиспользует
-`istio-ingressgateway`. Порт там свой, случайный, не 30001:
+NAME                                TYPE       CLUSTER-IP    PORT(S)        AGE
+service/workshop-gw-nginx           NodePort   10.43.5.167   80:30001/TCP   30s
+```
+
+`workshop-gw-nginx` вы не писали: контроллер на каждый `Gateway` сам поднимает
+Deployment с nginx и Service. Тип сервиса и порт 30001 задаёт объект
+`NginxProxy` из `gateway.yaml`. Это уже не стандарт, а настройка конкретной
+реализации.
 
 ```bash
-kubectl get svc web-gw-istio
-NP=$(kubectl get svc web-gw-istio -o jsonpath='{.spec.ports[?(@.port==80)].nodePort}')
-curl -s -H "Host: app.k8s-9.sa" http://192.168.208.9:$NP/
-curl -s -H "Host: app.k8s-9.sa" http://192.168.208.10:$NP/
+curl -s -H "Host: app.k3s-5.sa" http://192.168.203.5:30001/ | grep title
+curl -s -o /dev/null -w '%{http_code}\n' -H "Host: other.sa" http://192.168.203.5:30001/
 ```
 
-Поэтому бастион, которому нужен постоянный 30001, и остаётся на
-`istio-ingressgateway` из раздела 4.
+Свой `Host` отвечает 200, чужой — 404. Если прописать имя в `/etc/hosts` на
+адрес бастиона, `http://app.k3s-5.sa` откроется и в браузере.
+
+### 6.5. Веса
+
+```bash
+kubectl --context k3s apply -f gateway-split.yaml
+for i in $(seq 100); do
+  curl -s -H "Host: app.k3s-5.sa" http://192.168.203.5:30001/ | grep -o "version next" || echo base
+done | sort | uniq -c
+```
+
+На прогоне вышло 94 к 6 при весах 90 и 10. Отдельного DestinationRule, как в
+Istio, не нужно: веса стоят прямо на `backendRefs`.
+
+### 6.6. Где искать причину, если не работает
+
+Не в логах, а в `status` самого маршрута:
+
+```bash
+kubectl --context k3s -n workshop describe httproute web
+```
+
+Два условия отвечают на два вопроса. `Accepted` — принял ли маршрут шлюз,
+подходит ли ему имя хоста. `ResolvedRefs` — нашлось ли то, на что маршрут
+ссылается. В задании 3 нужно сломать и то, и другое и записать, что ответит
+клиенту nginx.
+
+### 6.7. Убрать за собой
+
+Сначала шлюз, потом контроллер:
+
+```bash
+kubectl --context k3s delete ns workshop
+kubectl --context k3s delete -f $NGF/nodeport/deploy.yaml
+kubectl --context k3s delete -f $NGF/crds.yaml
+```
+
+CRD из `gateway.networking.k8s.io` не удаляйте, они принадлежат самому k3s.
+
+### 6.8. То же на Istio, если интересно
+
+`gateway-istio.yaml` — тот же маршрут, но с `gatewayClassName: istio`, для
+кластера `k8s` и приложения из раздела 3. CRD там надо поставить самому,
+kubespray их не приносит, а класс `istio` появится сразу после них:
+
+```bash
+kubectl --context k8s apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml
+sed -i 's/app.k8s-XX.sa/app.k8s-9.sa/' gateway-istio.yaml
+kubectl --context k8s apply -f gateway-istio.yaml
+NP=$(kubectl --context k8s get svc web-gw-istio -o jsonpath='{.spec.ports[?(@.port==80)].nodePort}')
+curl -s -H "Host: app.k8s-9.sa" http://192.168.208.9:$NP/
+```
+
+Порт здесь случайный, не 30001: Istio тоже поднимает под каждый `Gateway` свой
+Service, а 30001 уже занят `istio-ingressgateway`, на который смотрит бастион.
 
 ## Грабли
 
